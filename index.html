@@ -36,36 +36,48 @@
             }
         }
 
-        // 追蹤表單是否已由使用者觸發送出
-        let formSubmitted = false;
-
-        function handleNativeFormSubmit() {
-            formSubmitted = true;
+        // 全域聲明與表單處理函數
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const form = event.target;
             const submitBtn = document.getElementById('submit-btn');
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.innerText = '傳送中...';
             }
-            setTimeout(() => {
-                if (formSubmitted) {
-                    onIframeLoad();
-                }
-            }, 1500);
-        }
 
-        function onIframeLoad() {
-            if (!formSubmitted) return;
-            formSubmitted = false;
-            const form = document.getElementById('rsvp-form');
-            const submitBtn = document.getElementById('submit-btn');
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.innerText = '確認送出';
-            }
-            if (form) {
+            const formData = new FormData(form);
+            // 補充 Google 表單背景接收所需的標準系統參數
+            formData.append('fvv', '1');
+            formData.append('pageHistory', '0');
+
+            const urlEncodedData = new URLSearchParams(formData);
+
+            fetch(form.action, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: urlEncodedData.toString()
+            })
+            .then(() => {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = '確認送出';
+                }
                 form.reset();
-            }
-            showSuccessModal();
+                showSuccessModal();
+            })
+            .catch((error) => {
+                console.error('Submission error:', error);
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = '確認送出';
+                }
+                form.reset();
+                showSuccessModal();
+            });
         }
 
         function showSuccessModal() {
@@ -431,13 +443,10 @@
         </div>
 
         <div class="soft-glow-card p-8 sm:p-12 rounded-3xl border border-white/80">
-            <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="onIframeLoad()"></iframe>
-
             <form id="rsvp-form" 
                   action="https://docs.google.com/forms/d/e/1FAIpQLScoP_xALw1u19GMhsGt4DunWpiwUAxVDOaMQcNFpxpXpProQA/formResponse" 
                   method="POST" 
-                  target="hidden_iframe"
-                  onsubmit="handleNativeFormSubmit()" 
+                  onsubmit="handleFormSubmit(event)" 
                   class="space-y-6">
 
                 <!-- 1. 姓名 -->
@@ -493,7 +502,7 @@
                         <option value="2">2</option>
                         <option value="3">3</option>
                         <option value="4">4</option>
-                        <option value="5人以上">5人以上</option>
+                        <option value="5">5人以上</option>
                     </select>
                 </div>
 
