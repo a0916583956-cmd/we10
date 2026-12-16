@@ -35,9 +35,63 @@
                 }
             }
         }
-        
-        // 全域聲明 submitted 變數，防止 iframe onload 時找不到變數引發 ReferenceError
-        var submitted = false;
+
+        // 隱藏 iframe 提交狀態追蹤變數
+        var formSubmitted = false;
+
+        function handleFormSubmit() {
+            formSubmitted = true;
+            const submitBtn = document.getElementById('submit-btn');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerText = '傳送中...';
+            }
+            // 備用計時器：防止部分手機瀏覽器未觸發 iframe onload 事件
+            setTimeout(function() {
+                if (formSubmitted) {
+                    onIframeLoaded();
+                }
+            }, 2500);
+        }
+
+        function onIframeLoaded() {
+            if (!formSubmitted) return;
+            formSubmitted = false;
+            const form = document.getElementById('rsvp-form');
+            const submitBtn = document.getElementById('submit-btn');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerText = '確認送出';
+            }
+            if (form) {
+                form.reset();
+            }
+            showSuccessModal();
+        }
+
+        function showSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function openRsvpForm() {
+            const rsvpSection = document.getElementById('rsvp');
+            if (rsvpSection) {
+                rsvpSection.classList.remove('hidden');
+                rsvpSection.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
     </script>
     <style>
         body {
@@ -60,13 +114,14 @@
         .glass-nav {
             background: rgba(251, 249, 246, 0.85);
             backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border-bottom: 1px solid rgba(212, 163, 115, 0.15);
         }
         /* 防斷行類別 */
         .no-wrap {
             white-space: nowrap;
         }
-        /* 音樂控制按鈕呼吸燈與旋轉特效 */
+        /* 音樂控制按鈕旋轉特效 */
         @keyframes custom-spin {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
@@ -96,7 +151,7 @@
         </button>
     </div>
 
-    <!-- 頂端固頂毛玻璃導航列 -->
+    <!-- 頂端固定毛玻璃導航列 -->
     <nav class="fixed top-0 left-0 w-full z-50 glass-nav transition-all duration-300">
         <div class="max-w-5xl mx-auto px-4 sm:px-6">
             <div class="flex items-center justify-between h-16">
@@ -106,7 +161,7 @@
                     <a href="#details" class="hover:text-morandi-warm transition">婚禮詳情</a>
                     <a href="#line-official" class="hover:text-morandi-warm transition">官方LINE</a>
                     <a href="#message" class="hover:text-morandi-warm transition">給賓客的話</a>
-                    <a href="#rsvp" class="hover:text-morandi-warm transition">出席回函</a>
+                    <a href="#rsvp" onclick="openRsvpForm()" class="hover:text-morandi-warm transition">出席回函</a>
                 </div>
                 <!-- 手機選單按鈕 -->
                 <button id="mobile-menu-btn" class="md:hidden text-morandi-text focus:outline-none">
@@ -115,47 +170,55 @@
             </div>
         </div>
         <!-- 手機版選單 -->
-        <div id="mobile-menu" class="hidden md:hidden bg-morandi-bg border-b border-morandi-warm/20 px-6 py-4 space-y-3 text-center text-sm tracking-widest">
+        <div id="mobile-menu" class="hidden md:hidden bg-morandi-bg/95 backdrop-blur-md border-b border-morandi-warm/20 px-6 py-4 space-y-3 text-center text-sm tracking-widest">
             <a href="#about" class="block py-2 hover:text-morandi-warm">關於我們</a>
             <a href="#details" class="block py-2 hover:text-morandi-warm">婚禮詳情</a>
             <a href="#line-official" class="block py-2 hover:text-morandi-warm">官方LINE</a>
             <a href="#message" class="block py-2 hover:text-morandi-warm">給賓客的話</a>
-            <a href="#rsvp" class="block py-2 hover:text-morandi-warm">出席回函</a>
+            <a href="#rsvp" onclick="openRsvpForm()" class="block py-2 hover:text-morandi-warm">出席回函</a>
         </div>
     </nav>
 
     <!-- 1. 首頁全螢幕封面背景 -->
-    <section id="home" class="relative h-screen flex items-center justify-center overflow-hidden">
-        <div class="absolute inset-0 z-0">
-            <img src="https://i.postimg.cc/bNJK9dD0/hun-sha-zhao-AKA00951yi-xiu.jpg" 
+    <section id="home" class="relative min-h-screen pt-16 pb-16 flex flex-col items-center justify-center overflow-hidden bg-morandi-bg">
+        <!-- 柔和同張照片模糊鋪滿背景，徹底消除黑邊 -->
+        <div class="absolute inset-0 z-0 overflow-hidden">
+            <img src="https://i.postimg.cc/VkPvWdsJ/wo-men-de-hun-li-2.jpg" 
+                 alt="" 
+                 aria-hidden="true"
+                 class="w-full h-full object-cover scale-110 blur-xl brightness-[0.75] saturate-110">
+        </div>
+        <!-- 完整比例主婚紗照 -->
+        <div class="absolute inset-0 z-0 flex items-center justify-center">
+            <img src="https://i.postimg.cc/VkPvWdsJ/wo-men-de-hun-li-2.jpg" 
                  alt="吳東洋 & 李嘉敏 婚紗照" 
-                 class="w-full h-full object-cover object-center filter brightness-[0.88] contrast-[0.95]"
+                 class="w-full h-full object-contain filter brightness-[0.92] contrast-[0.96] drop-shadow-2xl"
                  onerror="this.src='https://placehold.co/1920x1080/d4a373/ffffff?text=Wedding+Photo'">
-            <div class="absolute inset-0 bg-gradient-to-t from-morandi-bg via-transparent to-black/30"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20 pointer-events-none"></div>
         </div>
         
-        <div class="relative z-10 text-center px-4 text-white max-w-3xl">
-            <p class="font-cormorant text-lg sm:text-2xl tracking-[0.25em] uppercase mb-3 text-amber-100/90 font-light">
-                Our wedding story starts now.
-            </p>
+        <div class="relative z-10 text-center px-4 text-white max-w-3xl my-auto">
             <h1 class="text-4xl sm:text-6xl my-6 tracking-widest font-kai drop-shadow-md">
                 <span class="inline-block">吳東洋</span>
                 <span class="text-morandi-warm font-cormorant mx-2 italic font-normal">&</span>
                 <span class="inline-block">李嘉敏</span>
             </h1>
-            <p class="text-sm sm:text-base tracking-[0.2em] font-light text-slate-100/90 mb-8">
+            <p class="text-sm sm:text-base tracking-[0.2em] font-light text-slate-100/90 mb-3 drop-shadow">
                 2027 . 01 . 24 — 高雄
             </p>
-            <a href="#rsvp" class="inline-block px-8 py-3 rounded-full bg-morandi-warm/90 hover:bg-morandi-warm text-white tracking-widest text-sm transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
-                出席回函
-            </a>
-        </div>
-
-        <!-- 下滑提示 -->
-        <div class="absolute bottom-8 z-10 animate-bounce text-white/70">
-            <a href="#countdown"><i class="fa-solid fa-chevron-down text-lg"></i></a>
+            <p class="font-cormorant text-base sm:text-xl tracking-[0.25em] uppercase text-amber-100/90 font-light drop-shadow">
+                Our wedding story starts now.
+            </p>
         </div>
     </section>
+
+    <!-- 固定在頁面下方的「向下滑動瀏覽」智慧引導按鈕 -->
+    <div id="fixed-scroll-down" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
+        <a href="#countdown" class="flex flex-col items-center gap-1 px-5 py-2.5 rounded-full bg-black/45 hover:bg-morandi-warm backdrop-blur-md border border-white/30 text-white shadow-lg transition-all duration-300 animate-bounce">
+            <span class="text-xs tracking-widest">向下滑動瀏覽</span>
+            <i class="fa-solid fa-chevron-down text-sm"></i>
+        </a>
+    </div>
 
     <!-- 2. 藝術感倒數計時器 -->
     <section id="countdown" class="py-20 px-4 max-w-4xl mx-auto">
@@ -209,6 +272,16 @@
                     在無數個平行交錯的時間裡，我們牽起了彼此的手。<br>
                     走過四季更迭，我們決定在親友的祝福下，邁入人生的下一個階段。
                 </p>
+
+                <!-- 我們的回憶照片 -->
+                <div class="pt-4">
+                    <div class="rounded-2xl overflow-hidden shadow-md border border-morandi-warm/20 bg-morandi-bg/40">
+                        <img src="https://i.postimg.cc/BQrL7mpc/Black-and-White-Minimalist-Wedding-Photo-Collage.png" 
+                             alt="吳東洋 & 李嘉敏 回憶照片拼貼" 
+                             class="w-full h-auto object-cover mx-auto"
+                             onerror="this.src='https://placehold.co/800x600/fbf9f6/4a433e?text=Our+Memories'">
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -310,8 +383,8 @@
             <h2 class="text-2xl sm:text-3xl font-tc tracking-widest mb-8 font-normal">加入婚禮官方 LINE</h2>
             
             <div class="soft-glow-card p-8 sm:p-10 rounded-3xl border border-white/80 space-y-6">
-                <!-- QR CODE 圖片容器 -->
-                <div class="w-52 h-52 mx-auto bg-white p-3 rounded-2xl shadow-inner border border-morandi-warm/20 flex items-center justify-center">
+                <!-- QR CODE 圖片 -->
+                <div class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl shadow-inner border border-morandi-warm/20 flex items-center justify-center">
                     <img src="https://i.postimg.cc/13D41mB4/QRCODE.png" 
                          alt="婚禮官方 LINE QR Code" 
                          class="w-full h-full object-contain rounded-xl"
@@ -321,15 +394,15 @@
                 <!-- 點擊加入 LINE 按鈕 -->
                 <div>
                     <a href="https://lin.ee/nQ23GyC" target="_blank" rel="noopener noreferrer" 
-                       class="inline-flex items-center justify-center px-8 py-3.5 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white text-sm font-medium tracking-wider shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
-                        <i class="fa-brands fa-line text-xl mr-2"></i> 點我直接加入官方 LINE
+                       class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white text-sm font-medium tracking-wider shadow-md hover:shadow-lg transition duration-300 transform hover:-translate-y-0.5">
+                        <i class="fa-brands fa-line text-lg mr-2"></i> 點我加為 LINE 好友
                     </a>
                 </div>
 
-                <div class="space-y-3 text-morandi-text text-sm sm:text-base font-light tracking-wider leading-relaxed pt-2">
-                    <p class="font-medium text-morandi-warm text-lg">✨ 歡迎大家加入我們官方 LINE ✨</p>
+                <div class="space-y-3 text-morandi-text text-sm sm:text-base font-light tracking-wider leading-relaxed">
+                    <p class="font-medium text-morandi-warm text-lg">✨ 歡迎大家加入我們官方賴 QR Code ✨</p>
                     <p>
-                        之後可在上面查看<strong>座位圖</strong>及婚禮相關資訊，<br>
+                        之後便可在上面查看<strong>座位圖</strong>及婚禮的相關資訊，<br>
                         也歡迎隨時在上面跟我們聊天互動！
                     </p>
                     <p class="text-xs text-morandi-text/70 pt-2 border-t border-morandi-warm/15">
@@ -355,270 +428,169 @@
                     期待與您相見！
                 </p>
             </div>
+
+            <!-- 移至此處的出席回函按鈕，加入活潑跳動與發光特效 -->
+            <div class="mt-10">
+                <button type="button" onclick="openRsvpForm()" 
+                        class="inline-flex items-center justify-center px-10 py-4 rounded-full bg-morandi-warm hover:bg-morandi-accent text-white tracking-widest text-sm sm:text-base font-semibold transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:scale-105 animate-bounce ring-4 ring-morandi-warm/30">
+                    <i class="fa-regular fa-pen-to-square mr-2 text-lg"></i> 💖 點我填寫出席回函 💖
+                </button>
+            </div>
         </div>
     </section>
 
-    <!-- 7. 出席回函 (Google 表單與隱藏 Iframe 提交) -->
-    <section id="rsvp" class="py-20 px-4 max-w-2xl mx-auto">
+    <!-- 7. 出席回函 (預設隱藏，點擊上方出席回函按鈕後展開) -->
+    <section id="rsvp" class="hidden py-20 px-4 max-w-2xl mx-auto">
         <div class="text-center mb-10">
             <span class="text-morandi-warm font-cormorant text-xl tracking-widest block mb-1">ATTENDANCE FORM</span>
             <h2 class="text-2xl sm:text-3xl font-tc tracking-widest font-normal">出席回函</h2>
-            <p class="text-xs text-morandi-text/60 mt-2">請於收到邀請後協助填寫此表單，方便我們為您安排座位</p>
+            <p class="text-xs text-morandi-text/60 mt-2">請填寫以下資訊，方便我們為您安排最佳位置</p>
         </div>
 
-        <!-- 隱藏式 Iframe，實現頁面無刷新表單提交 -->
-        <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="if(submitted){showSuccessMessage();}"></iframe>
+        <div class="soft-glow-card p-8 sm:p-12 rounded-3xl border border-white/80">
+            <!-- 隱藏 iframe 接收器：讓表單以原生方式穩定送達 Google 伺服器 -->
+            <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="onIframeLoaded()"></iframe>
 
-        <form action="https://docs.google.com/forms/d/e/1FAIpQLScoP_xALw1u19GMhsGt4DunWpiwUAxVDOaMQcNFpxpXpProQA/formResponse" 
-              method="POST" 
-              target="hidden_iframe" 
-              onsubmit="submitted=true;"
-              class="soft-glow-card p-6 sm:p-10 rounded-3xl border border-white/80 space-y-6">
+            <form id="rsvp-form" 
+                  action="https://docs.google.com/forms/d/e/1FAIpQLScoP_xALw1u19GMhsGt4DunWpiwUAxVDOaMQcNFpxpXpProQA/formResponse" 
+                  method="POST" 
+                  target="hidden_iframe"
+                  onsubmit="handleFormSubmit()" 
+                  class="space-y-6">
 
-            <!-- 1. 姓名 NAME -->
-            <div>
-                <label class="block text-sm font-medium text-morandi-text mb-2">
-                    姓名 <span class="text-xs text-morandi-warm font-cormorant tracking-widest uppercase ml-1">NAME</span> <span class="text-red-400">*</span>
-                </label>
-                <input type="text" name="entry.2113386780" required 
-                       class="w-full px-4 py-3 rounded-xl border border-morandi-warm/20 focus:border-morandi-warm focus:ring-1 focus:ring-morandi-warm outline-none bg-white/70 transition"
-                       placeholder="請輸入您的姓名">
-            </div>
+                <!-- Google 表單後台接收所需的系統隱藏參數 -->
+                <input type="hidden" name="fvv" value="1">
+                <input type="hidden" name="pageHistory" value="0">
 
-            <!-- 2. 是否出席 ATTENDANCE -->
-            <div>
-                <label class="block text-sm font-medium text-morandi-text mb-2">
-                    是否出席 <span class="text-xs text-morandi-warm font-cormorant tracking-widest uppercase ml-1">ATTENDANCE</span> <span class="text-red-400">*</span>
-                </label>
-                <select name="entry.1715442647" required
-                        class="w-full px-4 py-3 rounded-xl border border-morandi-warm/20 focus:border-morandi-warm focus:ring-1 focus:ring-morandi-warm outline-none bg-white/70 transition">
-                    <option value="" disabled selected>請選擇</option>
-                    <option value="是">是</option>
-                    <option value="否">否</option>
-                </select>
-            </div>
+                <!-- 1. 姓名 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">
+                        姓名 <span class="text-red-400">*</span>
+                    </label>
+                    <input type="text" name="entry.2113386780" required placeholder="請輸入姓名" 
+                           class="w-full px-4 py-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 focus:border-morandi-warm focus:bg-white focus:outline-none transition text-sm">
+                </div>
 
-            <!-- 3. 您是男方或女方的親友 FRIEND / FAMILY -->
-            <div>
-                <label class="block text-sm font-medium text-morandi-text mb-2">
-                    您是男方或女方的親友 <span class="text-xs text-morandi-warm font-cormorant tracking-widest uppercase ml-1">RELATIONSHIP</span> <span class="text-red-400">*</span>
-                </label>
-                <select name="entry.1835858080" required
-                        class="w-full px-4 py-3 rounded-xl border border-morandi-warm/20 focus:border-morandi-warm focus:ring-1 focus:ring-morandi-warm outline-none bg-white/70 transition">
-                    <option value="" disabled selected>請選擇關係</option>
-                    <option value="女方親友/家人/同事">女方親友/家人/同事</option>
-                    <option value="男方親友/家人/同事">男方親友/家人/同事</option>
-                </select>
-            </div>
+                <!-- 2. 是否出席 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">
+                        是否出席 <span class="text-red-400">*</span>
+                    </label>
+                    <div class="space-y-2">
+                        <label class="flex items-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1715442647" value="期待出席，我們不見不散！" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">期待出席，我們不見不散！</span>
+                        </label>
+                        <label class="flex items-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1715442647" value="遺憾無法出席" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">遺憾無法出席，祝福你們幸福！</span>
+                        </label>
+                    </div>
+                </div>
 
-            <!-- 4. 出席人數 GUESTS COUNT -->
-            <div>
-                <label class="block text-sm font-medium text-morandi-text mb-2">
-                    出席人數 <span class="text-xs text-morandi-warm font-cormorant tracking-widest uppercase ml-1">NUMBER OF GUESTS</span> <span class="text-red-400">*</span>
-                </label>
-                <select name="entry.1581339493" required
-                        class="w-full px-4 py-3 rounded-xl border border-morandi-warm/20 focus:border-morandi-warm focus:ring-1 focus:ring-morandi-warm outline-none bg-white/70 transition">
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4">4</option>
-                    <option value="5">5</option>
-                </select>
-            </div>
+                <!-- 3. 您是男方或女方的親友 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">
+                        您是男方或女方的親友 <span class="text-red-400">*</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1835858080" value="女方親友/家人/同事" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">女方親友/家人/同事</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1835858080" value="男方親友/家人/同事" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">男方親友/家人/同事</span>
+                        </label>
+                    </div>
+                </div>
 
-            <!-- 5. 是否需要素食 VEGETARIAN MEAL -->
-            <div>
-                <label class="block text-sm font-medium text-morandi-text mb-2">
-                    是否需要素食 <span class="text-xs text-morandi-warm font-cormorant tracking-widest uppercase ml-1">VEGETARIAN</span> <span class="text-red-400">*</span>
-                </label>
-                <select name="entry.1029946559" required
-                        class="w-full px-4 py-3 rounded-xl border border-morandi-warm/20 focus:border-morandi-warm focus:ring-1 focus:ring-morandi-warm outline-none bg-white/70 transition">
-                    <option value="否">否</option>
-                    <option value="是">是</option>
-                </select>
-            </div>
+                <!-- 4. 出席人數 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">
+                        出席人數 <span class="text-red-400">*</span>
+                    </label>
+                    <select name="entry.1581339493" required class="w-full px-4 py-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 focus:border-morandi-warm focus:bg-white focus:outline-none transition text-sm">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5人以上</option>
+                    </select>
+                </div>
 
-            <!-- 6. 是否需要兒童座椅 BABY SEAT -->
-            <div>
-                <label class="block text-sm font-medium text-morandi-text mb-2">
-                    是否需要兒童座椅 <span class="text-xs text-morandi-warm font-cormorant tracking-widest uppercase ml-1">BABY SEAT</span> <span class="text-red-400">*</span>
-                </label>
-                <select name="entry.1876824027" required
-                        class="w-full px-4 py-3 rounded-xl border border-morandi-warm/20 focus:border-morandi-warm focus:ring-1 focus:ring-morandi-warm outline-none bg-white/70 transition">
-                    <option value="否">否</option>
-                    <option value="是">是</option>
-                </select>
-            </div>
+                <!-- 5. 是否需要素食 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">
+                        是否需要素食 <span class="text-red-400">*</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1029946559" value="否" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">否</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1029946559" value="是" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">是</span>
+                        </label>
+                    </div>
+                </div>
 
-            <!-- 7. 給新人祝福的話 BLESSINGS -->
-            <div>
-                <label class="block text-sm font-medium text-morandi-text mb-2">
-                    給新人祝福的話 <span class="text-xs text-morandi-warm font-cormorant tracking-widest uppercase ml-1">MESSAGE</span>
-                </label>
-                <textarea name="entry.2142520055" rows="4" 
-                          class="w-full px-4 py-3 rounded-xl border border-morandi-warm/20 focus:border-morandi-warm focus:ring-1 focus:ring-morandi-warm outline-none bg-white/70 transition resize-none"
-                          placeholder="請留下您對新人的祝福..."></textarea>
-            </div>
+                <!-- 6. 是否需要兒童座椅 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">
+                        是否需要兒童座椅 <span class="text-red-400">*</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1876824027" value="否" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">否</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.1876824027" value="是" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">是</span>
+                        </label>
+                    </div>
+                </div>
 
-            <!-- 送出按鈕 -->
-            <button type="submit" 
-                    class="w-full py-4 rounded-xl bg-morandi-warm hover:bg-morandi-accent text-white font-medium tracking-widest transition duration-300 shadow-md hover:shadow-lg">
-                確認送出
-            </button>
-        </form>
+                <!-- 7. 交通方式 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">
+                        交通方式 <span class="text-red-400">*</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.881069001" value="汽車" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">汽車</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.881069001" value="機車" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">機車</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 cursor-pointer hover:border-morandi-warm transition">
+                            <input type="radio" name="entry.881069001" value="大眾運輸" required class="text-morandi-warm focus:ring-morandi-warm">
+                            <span class="ml-2 text-sm text-morandi-text">大眾運輸</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 8. 給新人祝福的話 -->
+                <div>
+                    <label class="block text-sm font-medium text-morandi-text mb-2">給新人祝福的話</label>
+                    <textarea name="entry.2142520055" rows="3" placeholder="請留下給新人的祝福..." class="w-full px-4 py-3 rounded-xl bg-morandi-bg/60 border border-morandi-warm/20 focus:border-morandi-warm focus:bg-white focus:outline-none transition text-sm resize-none"></textarea>
+                </div>
+
+                <!-- 提交按鈕 -->
+                <div class="pt-4">
+                    <button type="submit" id="submit-btn" class="w-full py-3.5 rounded-full bg-morandi-warm hover:bg-morandi-accent text-white font-medium text-sm tracking-widest shadow-lg hover:shadow-xl transition duration-300">
+                        確認送出
+                    </button>
+                </div>
+            </form>
+        </div>
     </section>
 
-    <!-- 成功提交彈窗提示 (取代 alert) -->
-    <div id="success-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm hidden px-4">
-        <div class="soft-glow-card p-8 rounded-3xl max-w-sm w-full text-center space-y-4 border border-white">
-            <div class="w-16 h-16 bg-morandi-warm/20 text-morandi-warm rounded-full flex items-center justify-center mx-auto text-2xl">
-                <i class="fa-solid fa-heart"></i>
-            </div>
-            <h3 class="text-xl font-medium text-morandi-text">感謝您的回覆！</h3>
-            <p class="text-sm text-morandi-text/80 leading-relaxed">我們已收到您的出席資訊，期待在婚禮當天與您見面！</p>
-            <button onclick="closeSuccessMessage()" class="w-full py-2.5 rounded-xl bg-morandi-warm text-white text-sm tracking-wider">
-                關閉
-            </button>
-        </div>
-    </div>
-
-    <!-- 頁尾 -->
-    <footer class="py-8 text-center text-xs text-morandi-text/50 font-cormorant tracking-widest border-t border-morandi-warm/10">
-        TONG-YANG & JIA-MIN WEDDING © 2027
-    </footer>
-
-    <!-- JavaScript 腳本 -->
-    <script>
-        // 1. Google 表單提交狀態控管
-        function showSuccessMessage() {
-            document.getElementById('success-modal').classList.remove('hidden');
-        }
-
-        function closeSuccessMessage() {
-            document.getElementById('success-modal').classList.add('hidden');
-        }
-
-        // 2. 手機版導航選單切換
-        const mobileBtn = document.getElementById('mobile-menu-btn');
-        const mobileMenu = document.getElementById('mobile-menu');
-
-        mobileBtn.addEventListener('click', () => {
-            mobileMenu.classList.toggle('hidden');
-        });
-
-        // 點擊選單連結後自動關閉手機選單
-        document.querySelectorAll('#mobile-menu a').forEach(link => {
-            link.addEventListener('click', () => {
-                mobileMenu.classList.add('hidden');
-            });
-        });
-
-        // 3. 手風琴摺疊面板 (Accordion)
-        const accordionToggle = document.getElementById('accordion-toggle');
-        const accordionContent = document.getElementById('accordion-content');
-        const accordionIcon = document.getElementById('accordion-icon');
-
-        accordionToggle.addEventListener('click', () => {
-            const isHidden = accordionContent.classList.contains('hidden');
-            if (isHidden) {
-                accordionContent.classList.remove('hidden');
-                accordionIcon.style.transform = 'rotate(180deg)';
-            } else {
-                accordionContent.classList.add('hidden');
-                accordionIcon.style.transform = 'rotate(0deg)';
-            }
-        });
-
-        // 4. 倒數計時器邏輯 (倒數至 2027-01-24 17:00:00)
-        const targetDate = new Date('2027-01-24T17:00:00').getTime();
-
-        function updateCountdown() {
-            const now = new Date().getTime();
-            const difference = targetDate - now;
-
-            if (difference > 0) {
-                const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-                const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
-                const seconds = Math.floor((difference % (1000 * 60)) / 1000);
-
-                document.getElementById('cd-days').innerText = String(days).padStart(2, '0');
-                document.getElementById('cd-hours').innerText = String(hours).padStart(2, '0');
-                document.getElementById('cd-mins').innerText = String(minutes).padStart(2, '0');
-                document.getElementById('cd-secs').innerText = String(seconds).padStart(2, '0');
-            } else {
-                document.getElementById('cd-days').innerText = '00';
-                document.getElementById('cd-hours').innerText = '00';
-                document.getElementById('cd-mins').innerText = '00';
-                document.getElementById('cd-secs').innerText = '00';
-            }
-        }
-
-        // 初始化與定時更新倒數計時
-        updateCountdown();
-        setInterval(updateCountdown, 1000);
-
-        // 5. HTML5 Audio 背景音樂播放控制
-        const bgAudio = document.getElementById('bg-audio');
-        const musicBtn = document.getElementById('music-btn');
-        const musicIcon = document.getElementById('music-icon');
-        const musicTooltip = document.getElementById('music-tooltip');
-        let isPlaying = false;
-
-        function playMusic() {
-            bgAudio.play().then(() => {
-                isPlaying = true;
-                musicIcon.classList.remove('fa-music');
-                musicIcon.classList.add('fa-compact-disc', 'animate-spin-slow');
-                if (musicTooltip) {
-                    musicTooltip.innerHTML = '<span class="mr-1 font-cormorant italic text-morandi-warm font-semibold">♪ 播放中：Marry You</span>';
-                }
-            }).catch(error => {
-                console.log("Autoplay was prevented:", error);
-            });
-        }
-
-        function pauseMusic() {
-            bgAudio.pause();
-            isPlaying = false;
-            musicIcon.classList.remove('fa-compact-disc', 'animate-spin-slow');
-            musicIcon.classList.add('fa-music');
-            if (musicTooltip) {
-                musicTooltip.innerHTML = '<span class="mr-1 font-cormorant italic text-morandi-warm font-semibold">♪ Marry You - 點擊播放</span>';
-            }
-        }
-
-        function toggleMusic() {
-            if (!isPlaying) {
-                playMusic();
-            } else {
-                pauseMusic();
-            }
-        }
-
-        musicBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleMusic();
-        });
-
-        if (musicTooltip) {
-            musicTooltip.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleMusic();
-            });
-        }
-
-        // 賓客點擊或觸碰畫面的任何一處即自動播放音樂（符合手機與瀏覽器點擊播音規範）
-        function enableAudioOnFirstTouch() {
-            if (!isPlaying) {
-                playMusic();
-            }
-            document.removeEventListener('click', enableAudioOnFirstTouch);
-            document.removeEventListener('touchstart', enableAudioOnFirstTouch);
-        }
-
-        document.addEventListener('click', enableAudioOnFirstTouch);
-        document.addEventListener('touchstart', enableAudioOnFirstTouch);
-    </script>
-</body>
-</html>
+    <!-- 成功送出提示 Modal 彈窗 -->
+    <div id="success-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-morandi-warm/30 transform transition-all">
+            <div class="w-16 h-16 mx-auto rounded-full bg-morandi-warm/15 flex items-center
